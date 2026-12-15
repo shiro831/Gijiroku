@@ -80,12 +80,18 @@ class _HomeScreenState extends State<HomeScreen> {
               Positioned(
                 top: -120,
                 right: -80,
-                child: _glow(GColors.accent2.withValues(alpha: 0.16), 320),
+                child: _glow(
+                  const Color(0xFFB9C6F5).withValues(alpha: 0.55),
+                  360,
+                ),
               ),
               Positioned(
                 bottom: 80,
                 left: -120,
-                child: _glow(GColors.accent.withValues(alpha: 0.10), 300),
+                child: _glow(
+                  const Color(0xFFA8E0EA).withValues(alpha: 0.50),
+                  340,
+                ),
               ),
               SafeArea(
                 child: Center(
@@ -148,12 +154,11 @@ class _HomeScreenState extends State<HomeScreen> {
       decoration: BoxDecoration(
         gradient: GColors.headerGradient,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: GColors.glassBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            color: const Color(0xFF3F6FB5).withValues(alpha: 0.28),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -163,20 +168,22 @@ class _HomeScreenState extends State<HomeScreen> {
             '議速',
             style: TextStyle(
               fontSize: 20,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 2,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 3,
+              color: Colors.white,
             ),
           ),
           const SizedBox(width: 10),
           const Flexible(
             child: Text(
-              'GISOKU · MEETING SCRIBE',
+              'MEETING SCRIBE',
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 9,
-                letterSpacing: 1.2,
-                color: GColors.textSub,
-                fontWeight: FontWeight.w600,
+                fontFamily: kLatinFont,
+                fontSize: 9.5,
+                letterSpacing: 1.6,
+                color: Color(0xDDFFFFFF),
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -184,12 +191,11 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             tooltip: '会議履歴',
             onPressed: c.isRecording ? null : () => _push(HistoryScreen(c: c)),
-            icon: const Icon(Icons.history_rounded, color: GColors.text),
+            icon: const Icon(Icons.history_rounded, color: Colors.white),
           ),
           PopupMenuButton<String>(
             tooltip: 'メニュー',
-            icon: const Icon(Icons.more_vert_rounded, color: GColors.text),
-            color: const Color(0xFF1A2940),
+            icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
             onSelected: _onMenu,
             itemBuilder: (_) => [
               _menuItem(
@@ -213,7 +219,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: c.isRecording ? null : () => _push(SettingsScreen(c: c)),
             icon: const Icon(
               Icons.settings_outlined,
-              color: GColors.text,
+              color: Colors.white,
               semanticLabel: '設定',
             ),
           ),
@@ -382,7 +388,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _pickMode() async {
     final m = await showModalBottomSheet<TranscribeMode>(
       context: context,
-      backgroundColor: const Color(0xFF111C2E),
+      backgroundColor: GColors.sheet,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -512,23 +518,37 @@ class _HomeScreenState extends State<HomeScreen> {
             height: 50,
             decoration: BoxDecoration(
               gradient: gradient,
-              color: gradient == null
-                  ? Colors.white.withValues(alpha: 0.07)
-                  : null,
+              color: gradient == null ? Colors.white : null,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: GColors.glassBorder),
+              border: gradient == null
+                  ? Border.all(color: GColors.glassBorder)
+                  : null,
+              boxShadow: gradient != null
+                  ? [
+                      BoxShadow(
+                        color: GColors.accent2.withValues(alpha: 0.30),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ]
+                  : GColors.softShadow,
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 19, color: Colors.white),
+                Icon(
+                  icon,
+                  size: 19,
+                  color: gradient != null ? Colors.white : GColors.accent,
+                ),
                 const SizedBox(width: 8),
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    letterSpacing: 0.5,
+                    color: gradient != null ? Colors.white : GColors.text,
                   ),
                 ),
               ],

@@ -11,6 +11,8 @@ class MdView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = TextStyle(
+      fontFamily: kJaFont,
+      fontFamilyFallback: kFontFallback,
       color: GColors.text,
       fontSize: compact ? 13.5 : 14.5,
       height: 1.6,
@@ -30,15 +32,12 @@ class MdView extends StatelessWidget {
         h3: base.copyWith(
           fontSize: 14,
           fontWeight: FontWeight.w700,
-          color: const Color(0xFFA9C7E8),
+          color: GColors.accent2,
         ),
         h2Padding: const EdgeInsets.only(top: 10),
         h3Padding: const EdgeInsets.only(top: 8),
         strong: base.copyWith(fontWeight: FontWeight.w700),
-        code: base.copyWith(
-          backgroundColor: Colors.white.withValues(alpha: 0.06),
-          fontFamily: 'monospace',
-        ),
+        code: base.copyWith(backgroundColor: const Color(0xFFEFF3F8)),
         horizontalRuleDecoration: const BoxDecoration(
           border: Border(top: BorderSide(color: GColors.glassBorder)),
         ),

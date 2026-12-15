@@ -269,10 +269,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         controller: _minTpl,
                         maxLines: 7,
                         minLines: 4,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontFamily: 'monospace',
-                        ),
+                        style: const TextStyle(fontSize: 13),
                         decoration: const InputDecoration(
                           labelText: '見出し構成（Markdown）',
                           alignLabelWithHint: true,
@@ -425,7 +422,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       initialValue: items.containsKey(value) ? value : items.keys.first,
       isExpanded: true,
       decoration: InputDecoration(labelText: label),
-      dropdownColor: const Color(0xFF1A2940),
+      dropdownColor: Colors.white,
+      borderRadius: BorderRadius.circular(12),
       items: [
         for (final e in items.entries)
           DropdownMenuItem(
@@ -464,7 +462,7 @@ class _ModeTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             color: selected
                 ? GColors.accent.withValues(alpha: 0.12)
-                : Colors.white.withValues(alpha: 0.03),
+                : const Color(0xFFF7F9FC),
             border: Border.all(
               color: selected
                   ? GColors.accent.withValues(alpha: 0.6)

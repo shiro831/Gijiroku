@@ -33,7 +33,8 @@ class RecordPanel extends StatelessWidget {
                         c.isRecording ? c.elapsed : c.meeting.durationSec,
                       ),
                       style: TextStyle(
-                        fontSize: 26,
+                        fontFamily: kLatinFont,
+                        fontSize: 30,
                         fontWeight: FontWeight.w300,
                         letterSpacing: 1.5,
                         fontFeatures: const [FontFeature.tabularFigures()],

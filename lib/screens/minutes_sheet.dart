@@ -48,7 +48,7 @@ class _MinutesSheetState extends State<_MinutesSheet> {
         return Container(
           height: h * 0.9,
           decoration: const BoxDecoration(
-            color: Color(0xFF111C2E),
+            color: GColors.sheet,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
             border: Border(top: BorderSide(color: GColors.glassBorder)),
           ),

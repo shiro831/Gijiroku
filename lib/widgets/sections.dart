@@ -127,6 +127,7 @@ class TranscriptSection extends StatelessWidget {
           SectionHeader(
             icon: Icons.subject_rounded,
             title: '文字起こし',
+            en: 'TRANSCRIPT',
             sub: '${segs.length}件',
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
@@ -346,6 +347,7 @@ class TranslationSection extends StatelessWidget {
           SectionHeader(
             icon: Icons.translate_rounded,
             title: '翻訳',
+            en: 'TRANSLATION',
             sub: mode.label,
             color: GColors.accent2,
             trailing: c.translating
@@ -462,6 +464,7 @@ class SummarySection extends StatelessWidget {
           SectionHeader(
             icon: Icons.insights_rounded,
             title: 'ライブ要約',
+            en: 'LIVE SUMMARY',
             sub: every == 0 ? '自動更新オフ' : '$every件ごとに自動更新',
             color: GColors.ok,
             trailing: c.summarizing

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// ガラス風カード（控えめなブラー＋薄いボーダー）
+/// 明るいフロストガラス風カード（白の半透明＋柔らかい影）
 class GlassCard extends StatelessWidget {
   const GlassCard({
     super.key,
@@ -19,40 +19,47 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Colors.white.withValues(alpha: 0.075),
-                Colors.white.withValues(alpha: 0.035),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: GColors.softShadow,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Colors.white.withValues(alpha: 0.92),
+                  Colors.white.withValues(alpha: 0.74),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white, width: 1.2),
             ),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: GColors.glassBorder),
-          ),
-          child: Stack(
-            children: [
-              if (accent != null)
-                Positioned(
-                  left: 0,
-                  top: 18,
-                  bottom: 18,
-                  child: Container(
-                    width: 3,
-                    decoration: BoxDecoration(
-                      color: accent,
-                      borderRadius: BorderRadius.circular(3),
+            child: Stack(
+              children: [
+                if (accent != null)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    child: Container(
+                      height: 3,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [accent!, accent!.withValues(alpha: 0.0)],
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              Padding(padding: padding, child: child),
-            ],
+                Padding(padding: padding, child: child),
+              ],
+            ),
           ),
         ),
       ),
@@ -69,6 +76,7 @@ class SectionHeader extends StatelessWidget {
     this.sub,
     this.trailing,
     this.color = GColors.accent,
+    this.en,
   });
 
   final IconData icon;
@@ -77,37 +85,76 @@ class SectionHeader extends StatelessWidget {
   final Widget? trailing;
   final Color color;
 
+  /// 英字の小見出し（おしゃれなラベル）
+  final String? en;
+
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
         Container(
-          padding: const EdgeInsets.all(6),
+          width: 32,
+          height: 32,
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(9),
+            gradient: LinearGradient(
+              colors: [
+                color.withValues(alpha: 0.16),
+                color.withValues(alpha: 0.06),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, size: 16, color: color),
+          child: Icon(icon, size: 17, color: color),
         ),
         const SizedBox(width: 10),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.5,
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (en != null)
+                Text(
+                  en!,
+                  style: TextStyle(
+                    fontFamily: kLatinFont,
+                    fontSize: 9.5,
+                    letterSpacing: 1.8,
+                    fontWeight: FontWeight.w600,
+                    color: color.withValues(alpha: 0.85),
+                  ),
+                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: GColors.text,
+                    ),
+                  ),
+                  if (sub != null) ...[
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        sub!,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: GColors.textDim,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
           ),
         ),
-        if (sub != null) ...[
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              sub!,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, color: GColors.textDim),
-            ),
-          ),
-        ],
         const Spacer(),
         ?trailing,
       ],
@@ -130,11 +177,11 @@ class TagChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.13),
+        color: color.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.22)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -148,7 +195,7 @@ class TagChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 10.5,
               color: color,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
