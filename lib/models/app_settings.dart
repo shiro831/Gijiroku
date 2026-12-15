@@ -11,9 +11,9 @@ extension TranscribeModeX on TranscribeMode {
   };
 
   String get description => switch (this) {
-    TranscribeMode.standard => 'ブラウザ音声認識（Chrome/Edge・無料・即時）',
-    TranscribeMode.hybrid => '即時の下書き → 20秒ごとにOpenAI高精度版へ差し替え（推奨）',
-    TranscribeMode.accurate => 'OpenAI音声APIへ20秒チャンクで逐次送信',
+    TranscribeMode.standard => 'ブラウザ音声認識（Chrome/Edge/Safari・無料・即時）',
+    TranscribeMode.hybrid => '即時の下書き → 20秒ごとにOpenAI高精度版へ差し替え（推奨・Chrome/Edge）',
+    TranscribeMode.accurate => 'OpenAI音声APIへ20秒チャンクで逐次送信（全ブラウザ対応）',
     TranscribeMode.best => '停止後に全音声を一括書き起こし',
   };
 

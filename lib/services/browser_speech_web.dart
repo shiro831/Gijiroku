@@ -4,6 +4,7 @@ import 'dart:js_interop_unsafe';
 
 import 'package:web/web.dart' as web;
 
+import 'blob_util_web.dart';
 import 'browser_speech.dart';
 
 /// Web Speech API ラッパー（Chrome / Edge）。
@@ -28,14 +29,18 @@ class BrowserSpeech extends BrowserSpeechBase {
   @override
   bool get isSupported => _ctor != null;
 
+  /// Safari は音声認識(Siri)とMediaRecorderのマイク同時使用が不安定なため不可
   @override
-  bool get canShareMic => true;
+  bool get canShareMic => !isSafariLike;
 
   @override
   Future<bool> start(String lang) async {
     final ctor = _ctor;
     if (ctor == null) {
-      onError?.call('このブラウザは音声認識に対応していません（Chrome / Edge を使用してください）', true);
+      onError?.call(
+        'このブラウザは音声認識に対応していません（Chrome / Edge / Safari を使用してください）',
+        true,
+      );
       return false;
     }
     _lang = lang;

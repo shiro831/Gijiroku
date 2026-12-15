@@ -38,6 +38,10 @@ class ChunkRecorder {
   RecordConfig _config = const RecordConfig();
   String _ext = 'webm';
   Timer? _ampTimer;
+  bool _overlap = true;
+
+  /// 録音フォーマット（表示用）
+  String get format => _ext;
 
   void Function(double level)? onLevel;
 
@@ -58,16 +62,42 @@ class ChunkRecorder {
     bool autoGain = true,
   }) async {
     if (kIsWeb) {
-      _config = RecordConfig(
-        encoder: AudioEncoder.opus,
-        bitRate: 48000,
-        numChannels: 1,
-        noiseSuppress: noiseSuppress,
-        echoCancel: echoCancel,
-        autoGain: autoGain,
-      );
-      _ext = 'webm';
+      // Chrome/Edge/Firefox は webm(opus)、Safari は mp4(AAC) で録音
+      final webm =
+          mediaRecorderSupports('audio/webm; codecs=opus') ||
+          mediaRecorderSupports('audio/webm;codecs=opus');
+      final mp4 =
+          mediaRecorderSupports('audio/mp4;codecs=mp4a') ||
+          mediaRecorderSupports('audio/mp4;codecs=mp4a.40.2') ||
+          mediaRecorderSupports('audio/aac');
+      final useMp4 = (isSafariLike && mp4) || (!webm && mp4);
+      if (!webm && !mp4) {
+        // MediaRecorder非対応の古いブラウザ → WAV（容量大・確実）
+        _config = RecordConfig(
+          encoder: AudioEncoder.wav,
+          sampleRate: 16000,
+          numChannels: 1,
+          noiseSuppress: noiseSuppress,
+          echoCancel: echoCancel,
+          autoGain: autoGain,
+        );
+        _ext = 'wav';
+      } else {
+        _config = RecordConfig(
+          encoder: useMp4 ? AudioEncoder.aacLc : AudioEncoder.opus,
+          bitRate: 64000,
+          numChannels: 1,
+          noiseSuppress: noiseSuppress,
+          echoCancel: echoCancel,
+          autoGain: autoGain,
+        );
+        _ext = useMp4 ? 'm4a' : 'webm';
+      }
+      // Safari(特にiOS)は同時に2つのマイク取得をすると先の録音が無音化するため
+      // オーバーラップ切替をしない
+      _overlap = !isSafariLike;
     } else {
+      _overlap = false;
       _config = RecordConfig(
         encoder: AudioEncoder.aacLc,
         bitRate: 48000,
@@ -106,12 +136,18 @@ class ChunkRecorder {
     return r;
   }
 
-  Future<AudioChunk?> _finish(AudioRecorder r, double t0, double t1) async {
+  /// レコーダーを停止して録音パス（BlobURL/ファイル）を返す
+  Future<String?> _stopOnly(AudioRecorder r) async {
     String? path;
     try {
       path = await r.stop();
     } catch (_) {}
     await r.dispose();
+    return path;
+  }
+
+  /// 録音パスから完全な音声ファイルを読み出す
+  Future<AudioChunk?> _read(String? path, double t0, double t1) async {
     if (path == null) return null;
     try {
       final bytes = await XFile(path).readAsBytes();
@@ -124,28 +160,31 @@ class ChunkRecorder {
     }
   }
 
+  Future<AudioChunk?> _finish(AudioRecorder r, double t0, double t1) async =>
+      _read(await _stopOnly(r), t0, t1);
+
   /// 現在のチャンクを締めて次のチャンクを開始（録音継続）
   Future<AudioChunk?> rotate() async {
     final old = _active;
     if (!_running || old == null) return null;
     final t0 = _activeT0;
     final t1 = elapsed();
-    if (kIsWeb) {
+    if (_overlap) {
       // 先に次を起動 → 前を停止（オーバーラップ）
       final next = await _startNew();
       _active = next;
       _activeT0 = t1;
       return _finish(old, t0, t1);
     } else {
-      // Android はマイク同時使用不可のため即時切替
+      // Android / Safari はマイク同時使用不可のため
+      // 停止 → 即座に次を開始 → その後で読み出し（隙間を最小化）
       _active = null;
-      final chunkF = _finish(old, t0, t1);
-      final chunk = await chunkF;
+      final path = await _stopOnly(old);
       if (_running) {
         _active = await _startNew();
         _activeT0 = elapsed();
       }
-      return chunk;
+      return _read(path, t0, t1);
     }
   }
 

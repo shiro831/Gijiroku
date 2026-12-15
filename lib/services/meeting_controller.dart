@@ -8,6 +8,7 @@ import '../models/app_settings.dart';
 import '../models/meeting.dart';
 import '../models/segment.dart';
 import 'ai_tasks.dart';
+import 'blob_util.dart';
 import 'browser_speech.dart';
 import 'chunk_recorder.dart';
 import 'emailjs_service.dart';
@@ -118,12 +119,16 @@ class MeetingController extends ChangeNotifier {
         toast('この環境はブラウザ音声認識に非対応のため「高精度」モードで開始します');
         mode = TranscribeMode.accurate;
       } else {
-        toast('音声認識に非対応の環境です（Chrome/Edgeを使用するか、APIキーを設定してください）');
+        toast('音声認識に非対応の環境です（Chrome/Edge/Safariを使用するか、APIキーを設定してください）');
         return;
       }
     }
     if (mode == TranscribeMode.hybrid && !_speech!.canShareMic) {
-      toast('この端末ではハイブリッド不可のため「高精度」モードで録音します');
+      toast(
+        isSafariLike
+            ? 'Safariではハイブリッド不可のため「高精度」モードで録音します'
+            : 'この端末ではハイブリッド不可のため「高精度」モードで録音します',
+      );
       mode = TranscribeMode.accurate;
     }
 

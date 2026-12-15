@@ -9,3 +9,7 @@ void releaseRecording(String path) {
 }
 
 const bool kIsWebPlatform = false;
+
+bool get isSafariLike => false;
+bool get isIOS => false;
+bool mediaRecorderSupports(String mime) => false;
