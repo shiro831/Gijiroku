@@ -71,7 +71,14 @@ class AppSettings {
     'whisper-1',
   ];
 
+  static const _oldMinutesTemplate = '''## 会議概要
+## 要点
+## 決定事項
+## アクション項目
+## 今後の課題''';
+
   static const defaultMinutesTemplate = '''## 会議概要
+## 前提・事実関係
 ## 要点
 ## 決定事項
 ## アクション項目
@@ -116,8 +123,11 @@ class AppSettings {
     s.noiseSuppress = p.getBool('noiseSuppress') ?? true;
     s.echoCancel = p.getBool('echoCancel') ?? true;
     s.autoGain = p.getBool('autoGain') ?? true;
+    final savedTpl = p.getString('minutesTemplate');
     s.minutesTemplate =
-        p.getString('minutesTemplate') ?? defaultMinutesTemplate;
+        (savedTpl == null || savedTpl.trim() == _oldMinutesTemplate)
+        ? defaultMinutesTemplate
+        : savedTpl;
     s.saveHistory = p.getBool('saveHistory') ?? true;
     return s;
   }
