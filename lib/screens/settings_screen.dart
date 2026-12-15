@@ -322,7 +322,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         (v) => s.autoSendEmail = v,
                       ),
                       const Text(
-                        'テンプレート変数: {{to_email}} {{subject}} {{minutes}} {{summary}} {{transcript}}\n未設定時はメール下書き（mailto）とコピーで送付できます。',
+                        'テンプレート変数: {{to_email}} {{subject}} {{minutes}} {{summary}} {{transcript}} {{client}} {{project}} {{participants}}\n未設定時はメール下書き（mailto）とコピーで送付できます。',
                         style: TextStyle(
                           fontSize: 11.5,
                           color: GColors.textDim,

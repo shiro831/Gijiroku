@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 /// EmailJS REST API。テンプレート変数:
 /// {{to_email}} {{subject}} {{minutes}} {{summary}} {{transcript}}
+/// {{client}} {{project}} {{participants}}
 class EmailJsService {
   static Future<void> send({
     required String serviceId,
@@ -14,6 +15,9 @@ class EmailJsService {
     required String minutes,
     required String summary,
     required String transcript,
+    String client = '',
+    String project = '',
+    String participants = '',
   }) async {
     final r = await http
         .post(
@@ -29,6 +33,9 @@ class EmailJsService {
               'minutes': minutes,
               'summary': summary,
               'transcript': transcript,
+              'client': client,
+              'project': project,
+              'participants': participants,
             },
           }),
         )

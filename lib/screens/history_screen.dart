@@ -28,6 +28,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
               .where(
                 (m) =>
                     m.title.contains(_q) ||
+                    m.client.contains(_q) ||
+                    m.project.contains(_q) ||
+                    m.participants.any((p) => p.contains(_q)) ||
                     m.minutes.contains(_q) ||
                     m.segments.any((s) => s.text.contains(_q)),
               )
@@ -70,7 +73,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 child: TextField(
                   onChanged: (v) => setState(() => _q = v.trim()),
                   decoration: const InputDecoration(
-                    hintText: '会議名・発言・議事録を検索',
+                    hintText: '会議名・クライアント・案件・参加者・発言を検索',
                     prefixIcon: Icon(Icons.search_rounded, size: 20),
                   ),
                 ),
@@ -123,6 +126,22 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  if (m.client.isNotEmpty || m.project.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      [
+                        if (m.client.isNotEmpty) m.client,
+                        if (m.project.isNotEmpty) m.project,
+                      ].join(' / '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: GColors.accent2,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 4),
                   Text(
                     '${d.year}/${d.month}/${d.day} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}'
@@ -143,6 +162,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           '議事録あり',
                           color: GColors.ok,
                           icon: Icons.check,
+                        ),
+                      if (m.participants.isNotEmpty)
+                        TagChip(
+                          '参加者${m.participants.length}名',
+                          color: GColors.textSub,
+                          icon: Icons.group_outlined,
                         ),
                       if (m.summary.isNotEmpty)
                         const TagChip('要約あり', color: GColors.accent2),

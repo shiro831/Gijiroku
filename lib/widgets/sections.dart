@@ -287,6 +287,27 @@ class _SegmentTile extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (c.meeting.participants.isNotEmpty) ...[
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final p in c.meeting.participants)
+                        ActionChip(
+                          label: Text(
+                            p,
+                            style: const TextStyle(fontSize: 12.5),
+                          ),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => sc.text = p,
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
               TextField(
                 controller: sc,
                 decoration: const InputDecoration(

@@ -368,6 +368,17 @@ class MeetingController extends ChangeNotifier {
 
   /// 直前2文を prompt として渡し、文切れを軽減
   String _contextPrompt() {
+    // 固有名詞（クライアント・案件・参加者）を認識ヒントとして渡す
+    final names = [
+      if (meeting.client.isNotEmpty) meeting.client,
+      if (meeting.project.isNotEmpty) meeting.project,
+      ...meeting.participants,
+    ];
+    final hint = names.isEmpty ? '' : '用語: ${names.join('、')}。';
+    return '$hint${_tailPrompt()}';
+  }
+
+  String _tailPrompt() {
     final done = meeting.segments
         .where((s) => !s.removed && !s.draft && s.text.isNotEmpty)
         .toList();
@@ -494,6 +505,7 @@ class MeetingController extends ChangeNotifier {
         filename: filename,
         model: settings.transcribeModel,
         language: _apiLang(),
+        prompt: _contextPrompt(),
       );
       if (text.isEmpty) {
         toast('音声から文字を検出できませんでした');
@@ -653,6 +665,9 @@ class MeetingController extends ChangeNotifier {
         summary: meeting.summary,
         template: settings.minutesTemplate,
         title: meeting.title,
+        client: meeting.client,
+        project: meeting.project,
+        participants: meeting.participants,
         date: meeting.startedAt,
         durationSec: meeting.durationSec,
       );
@@ -674,7 +689,14 @@ class MeetingController extends ChangeNotifier {
 
   // ───────────────────────── 送付・出力 ─────────────────────────
 
-  String get emailSubject => '【議事録】${meeting.title}';
+  String get emailSubject {
+    final parts = [
+      if (meeting.client.isNotEmpty) meeting.client,
+      if (meeting.project.isNotEmpty) meeting.project,
+    ];
+    final pre = parts.isEmpty ? '' : '${parts.join(' / ')} ';
+    return '【議事録】$pre${meeting.title}';
+  }
 
   /// 対訳付き文字起こし（[EN]/[JA] を原文の下に併記）
   String transcriptWithTranslation() =>
@@ -683,11 +705,13 @@ class MeetingController extends ChangeNotifier {
   /// 議事録＋ライブ要約＋文字起こし（対訳付き）のフルパッケージ
   String fullPackage() {
     final b = StringBuffer();
-    b.writeln(
-      meeting.minutes.isEmpty
-          ? '# 議事録：${meeting.title}\n（議事録未生成）'
-          : meeting.minutes,
-    );
+    if (meeting.minutes.isEmpty) {
+      b.writeln('# 議事録：${meeting.title}');
+      if (meeting.hasInfo) b.writeln('\n${meeting.infoMarkdown()}');
+      b.writeln('\n（議事録未生成）');
+    } else {
+      b.writeln(meeting.minutes);
+    }
     b.writeln('\n---\n\n## ライブ要約\n');
     b.writeln(meeting.summary.isEmpty ? '（なし）' : meeting.summary);
     b.writeln('\n---\n\n## 文字起こし（対訳付き）\n');
@@ -717,6 +741,9 @@ class MeetingController extends ChangeNotifier {
         minutes: meeting.minutes.isEmpty ? '（議事録未生成）' : meeting.minutes,
         summary: meeting.summary.isEmpty ? '（なし）' : meeting.summary,
         transcript: transcriptWithTranslation(),
+        client: meeting.client,
+        project: meeting.project,
+        participants: meeting.participants.join('、'),
       );
       toast('メールを送信しました：$dest');
       return true;
@@ -750,6 +777,40 @@ class MeetingController extends ChangeNotifier {
     meeting.segments.remove(s);
     notifyListeners();
     unawaited(persist());
+  }
+
+  /// クライアント名・案件・参加者を更新（録音中も編集可）
+  void updateInfo({
+    String? client,
+    String? project,
+    List<String>? participants,
+  }) {
+    if (client != null) meeting.client = client.trim();
+    if (project != null) meeting.project = project.trim();
+    if (participants != null) {
+      meeting.participants = participants
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toSet()
+          .toList();
+    }
+    notifyListeners();
+    unawaited(persist());
+  }
+
+  /// 過去の会議から入力候補を収集
+  List<String> get knownClients => _collect((m) => [m.client]);
+  List<String> get knownProjects => _collect((m) => [m.project]);
+  List<String> get knownParticipants => _collect((m) => m.participants);
+
+  List<String> _collect(List<String> Function(Meeting) f) {
+    final seen = <String>{};
+    for (final m in history.all()) {
+      for (final v in f(m)) {
+        if (v.trim().isNotEmpty) seen.add(v.trim());
+      }
+    }
+    return seen.toList();
   }
 
   void renameMeeting(String title) {

@@ -74,6 +74,9 @@ class AiTasks {
     required String summary,
     required String template,
     required String title,
+    String client = '',
+    String project = '',
+    List<String> participants = const [],
     required DateTime date,
     required int durationSec,
   }) async {
@@ -81,10 +84,15 @@ class AiTasks {
         'あなたはプロの議事録作成者です。会議の全発言ログから、日本語のMarkdown議事録を作成してください。'
         '次の見出し構成に厳密に従うこと:\n$template\n'
         '・要点は簡潔な箇条書き\n・決定事項は明確に\n・アクション項目は「- [ ] 内容（担当／期限）」形式（不明な場合は「未定」）\n'
-        '・発言にない事実は書かない\n・冒頭に「# 議事録：会議名」と日時・所要時間を記載\n'
+        '・発言にない事実は書かない\n・冒頭に「# 議事録：会議名」と日時・所要時間を記載し、'
+        'クライアント・案件・参加者が与えられていれば会議概要に必ず明記\n'
+        '・アクション項目の担当者は、参加者名と発言内容から判断できる場合のみ記載\n'
         '前置き・後書きは不要。';
     final user =
         '会議名: $title\n'
+        '${client.isNotEmpty ? 'クライアント: $client\n' : ''}'
+        '${project.isNotEmpty ? '案件: $project\n' : ''}'
+        '${participants.isNotEmpty ? '参加者: ${participants.join('、')}\n' : ''}'
         '日時: ${date.year}/${date.month}/${date.day} '
         '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}\n'
         '所要時間: ${formatClock(durationSec)}\n\n'

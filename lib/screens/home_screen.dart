@@ -8,6 +8,7 @@ import '../services/export_util.dart';
 import '../services/meeting_controller.dart';
 import '../theme.dart';
 import '../widgets/glass_card.dart';
+import '../widgets/meeting_info_card.dart';
 import '../widgets/record_panel.dart';
 import '../widgets/sections.dart';
 import 'history_screen.dart';
@@ -106,6 +107,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             children: [
                               _titleRow(),
                               const SizedBox(height: 10),
+                              MeetingInfoCard(c: c),
+                              const SizedBox(height: 14),
                               RecordPanel(c: c, onModeTap: _pickMode),
                               if (c.statusMessage != null &&
                                   !c.isRecording) ...[
