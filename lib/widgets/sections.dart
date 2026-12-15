@@ -486,7 +486,7 @@ class SummarySection extends StatelessWidget {
             icon: Icons.insights_rounded,
             title: 'ライブ要約',
             en: 'LIVE SUMMARY',
-            sub: every == 0 ? '自動更新オフ' : '$every件ごとに自動更新',
+            sub: every == 0 ? '自動更新オフ' : '$every件ごと更新',
             color: GColors.ok,
             trailing: c.summarizing
                 ? const SizedBox(
@@ -515,6 +515,14 @@ class SummarySection extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _SummaryChip(
+                      '前提・事実関係',
+                      Icons.fact_check_outlined,
+                      GColors.accent2,
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: _SummaryChip(
                       '決定事項',
                       Icons.gavel_rounded,
                       GColors.accent,
@@ -526,14 +534,6 @@ class SummarySection extends StatelessWidget {
                       'アクション',
                       Icons.task_alt_rounded,
                       GColors.ok,
-                    ),
-                  ),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: _SummaryChip(
-                      '課題',
-                      Icons.flag_outlined,
-                      GColors.warn,
                     ),
                   ),
                 ],
@@ -564,12 +564,19 @@ class _SummaryChip extends StatelessWidget {
       children: [
         Icon(icon, size: 18, color: color),
         const SizedBox(height: 6),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: color,
-            fontWeight: FontWeight.w600,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 12,
+                color: color,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 2),
