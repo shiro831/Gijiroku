@@ -483,14 +483,14 @@ class TranslationSection extends StatelessWidget {
                                 height: 1.5,
                               ),
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 4),
+                            // 原文は省略せず全文表示
                             Text(
                               s.text,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 11.5,
-                                color: GColors.textDim,
+                                fontSize: 13,
+                                height: 1.5,
+                                color: GColors.textSub,
                               ),
                             ),
                           ],
