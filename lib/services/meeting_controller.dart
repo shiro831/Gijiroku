@@ -10,6 +10,7 @@ import '../models/segment.dart';
 import 'ai_tasks.dart';
 import 'blob_util.dart';
 import 'browser_speech.dart';
+import 'background_keeper.dart';
 import 'chunk_recorder.dart';
 import 'emailjs_service.dart';
 import 'history_store.dart';
@@ -70,6 +71,7 @@ class MeetingController extends ChangeNotifier {
   bool _chunkWorker = false;
   final List<AudioChunk> _bestChunks = [];
   bool _levelOnlyRecorder = false;
+  DateTime _lastTick = DateTime.now();
   double _lastReplacedHi = -1;
 
   final List<Segment> _trQueue = [];
@@ -145,8 +147,21 @@ class MeetingController extends ChangeNotifier {
     _lastReplacedHi = -1;
     notifyListeners();
 
+    // 画面ロック等でアプリが停止した場合の検知用
+    _lastTick = DateTime.now();
+    await BackgroundKeeper.enable();
+    if (!BackgroundKeeper.backgroundCapable) {
+      toast('画面を暗くしたい時は下の「Black」タブへ（画面ロックすると録音が止まります）');
+    }
+
     // 音声レベル & 経過時間
     _tick = Timer.periodic(const Duration(milliseconds: 120), (_) {
+      final now = DateTime.now();
+      final gap = now.difference(_lastTick).inSeconds;
+      _lastTick = now;
+      if (gap >= 6 && state == RecState.recording) {
+        toast('アプリが約$gap秒間停止していました（画面ロック等）。この間の音声は記録されていない可能性があります');
+      }
       for (var i = 0; i < levelHistory.length - 1; i++) {
         levelHistory[i] = levelHistory[i + 1];
       }
@@ -280,6 +295,7 @@ class MeetingController extends ChangeNotifier {
     }
     await _flushTranslations();
     _trTimer?.cancel();
+    await BackgroundKeeper.disable();
     state = RecState.idle;
     activeMode = null;
     statusMessage = null;
@@ -295,6 +311,7 @@ class MeetingController extends ChangeNotifier {
     await _rec?.cancel();
     _rec = null;
     _sw.stop();
+    await BackgroundKeeper.disable();
     state = RecState.idle;
     activeMode = null;
     statusMessage = null;

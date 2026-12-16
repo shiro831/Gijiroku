@@ -51,6 +51,8 @@ dependencies:
   cross_file: ^0.3.5+2
   path_provider: ^2.1.5
   web: 1.1.1
+  wakelock_plus: ^1.4.0
+  flutter_foreground_task: ^9.2.2
 
 dev_dependencies:
   flutter_test:

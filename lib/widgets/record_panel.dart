@@ -243,3 +243,80 @@ class LevelMeter extends StatelessWidget {
     );
   }
 }
+
+/// 録音タブ以外で表示する細い録音バー（どのタブからでも開始/停止できる）
+class MiniRecordBar extends StatelessWidget {
+  const MiniRecordBar({super.key, required this.c});
+  final MeetingController c;
+
+  @override
+  Widget build(BuildContext context) {
+    final rec = c.isRecording;
+    final finishing = c.state == RecState.finishing;
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        children: [
+          Semantics(
+            button: true,
+            label: rec ? '録音を停止' : '録音を開始',
+            child: Material(
+              color: Colors.transparent,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: finishing || c.transcribing ? null : c.toggleRecording,
+                child: Ink(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: rec
+                        ? const LinearGradient(
+                            colors: [Color(0xFFE0626A), Color(0xFFB8474F)],
+                          )
+                        : GColors.accentGradient,
+                  ),
+                  child: finishing
+                      ? const Padding(
+                          padding: EdgeInsets.all(11),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Icon(
+                          rec ? Icons.stop_rounded : Icons.mic_rounded,
+                          color: Colors.white,
+                          size: 22,
+                        ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            formatClock(rec ? c.elapsed : c.meeting.durationSec),
+            style: TextStyle(
+              fontFamily: kLatinFont,
+              fontSize: 20,
+              fontWeight: FontWeight.w300,
+              letterSpacing: 1.2,
+              fontFeatures: const [FontFeature.tabularFigures()],
+              color: rec ? GColors.text : GColors.textSub,
+            ),
+          ),
+          const SizedBox(width: 10),
+          if (rec) const TagChip('REC', color: GColors.rec, icon: Icons.circle),
+          const SizedBox(width: 10),
+          Expanded(
+            child: SizedBox(
+              height: 22,
+              child: LevelMeter(levels: c.levelHistory, active: rec),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -11,11 +11,15 @@ class GlassCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.accent,
+    this.expand = false,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final Color? accent;
+
+  /// true: 親（Expanded等）の大きさいっぱいに広げる
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +46,7 @@ class GlassCard extends StatelessWidget {
               border: Border.all(color: Colors.white, width: 1.2),
             ),
             child: Stack(
+              fit: expand ? StackFit.expand : StackFit.loose,
               children: [
                 if (accent != null)
                   Positioned(

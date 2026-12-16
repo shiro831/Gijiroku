@@ -368,6 +368,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                     ]),
+                    _group(Icons.lock_clock_outlined, '画面ロック中の録音', [
+                      const Text(
+                        'Androidアプリ: 録音中は通知に「動作中」を表示し、画面ロック・他アプリ使用中でも'
+                        '録音と文字起こしを続けます（初回は通知とマイクの許可が必要です）。\n\n'
+                        'ブラウザ(Safari/Chrome): 画面ロックやタブ切替でマイクが止まる仕様のため、'
+                        '録音中は画面の自動消灯を防止します。画面を暗くしたいときは、画面ロックではなく'
+                        '下のタブ「Black」を使ってください（録音は止まりません）。',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.6,
+                          color: GColors.textSub,
+                        ),
+                      ),
+                    ]),
                     const SizedBox(height: 8),
                     const Center(
                       child: Text(

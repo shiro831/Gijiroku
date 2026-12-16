@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 
 import '../models/app_settings.dart';
 import '../services/export_util.dart';
+import '../services/background_keeper.dart';
 import '../services/meeting_controller.dart';
 import '../theme.dart';
+import '../widgets/black_screen.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/meeting_info_card.dart';
 import '../widgets/record_panel.dart';
@@ -23,15 +25,36 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+enum _Tab { top, transcript, translation, summary, black }
+
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   StreamSubscription<String>? _sub;
   MeetingController get c => widget.c;
+  _Tab _tab = _Tab.top;
+  _Tab _prevTab = _Tab.top;
+
+  bool get _black => _tab == _Tab.black;
+
+  void _go(_Tab t) {
+    if (t == _tab) return;
+    setState(() {
+      if (t == _Tab.black) _prevTab = _tab;
+      _tab = t;
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) BackgroundKeeper.reapply();
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _sub = c.toasts.listen((m) {
-      if (!mounted) return;
+      // Black中は通知を出さない（録音中と分からないように）
+      if (!mounted || _black) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -47,6 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _sub?.cancel();
     super.dispose();
   }
@@ -72,68 +96,186 @@ class _HomeScreenState extends State<HomeScreen> {
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) => Scaffold(
-        backgroundColor: GColors.bgTop,
-        body: Container(
-          decoration: const BoxDecoration(gradient: GColors.bgGradient),
-          child: Stack(
-            children: [
-              // 背景の控えめな光
-              Positioned(
-                top: -120,
-                right: -80,
-                child: _glow(
-                  const Color(0xFFB9C6F5).withValues(alpha: 0.55),
-                  360,
-                ),
-              ),
-              Positioned(
-                bottom: 80,
-                left: -120,
-                child: _glow(
-                  const Color(0xFFA8E0EA).withValues(alpha: 0.50),
-                  340,
-                ),
-              ),
-              SafeArea(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 760),
-                    child: Column(
-                      children: [
-                        _header(),
-                        Expanded(
-                          child: ListView(
-                            padding: const EdgeInsets.fromLTRB(14, 10, 14, 110),
-                            children: [
-                              _titleRow(),
-                              const SizedBox(height: 10),
-                              MeetingInfoCard(c: c),
-                              const SizedBox(height: 14),
-                              RecordPanel(c: c, onModeTap: _pickMode),
-                              if (c.statusMessage != null &&
-                                  !c.isRecording) ...[
-                                const SizedBox(height: 10),
-                                _statusBar(c.statusMessage!),
-                              ],
-                              const SizedBox(height: 14),
-                              TranscriptSection(c: c),
-                              const SizedBox(height: 14),
-                              TranslationSection(c: c),
-                              const SizedBox(height: 14),
-                              SummarySection(c: c),
-                            ],
-                          ),
-                        ),
-                      ],
+        backgroundColor: _black ? Colors.black : GColors.bgTop,
+        body: Stack(
+          children: [
+            Container(
+              decoration: const BoxDecoration(gradient: GColors.bgGradient),
+              child: Stack(
+                children: [
+                  // 背景の控えめな光
+                  Positioned(
+                    top: -120,
+                    right: -80,
+                    child: _glow(
+                      const Color(0xFFB9C6F5).withValues(alpha: 0.55),
+                      360,
                     ),
                   ),
-                ),
+                  Positioned(
+                    bottom: 80,
+                    left: -120,
+                    child: _glow(
+                      const Color(0xFFA8E0EA).withValues(alpha: 0.50),
+                      340,
+                    ),
+                  ),
+                  SafeArea(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 760),
+                        child: Column(
+                          children: [
+                            _header(),
+                            if (_tab != _Tab.top && !_black)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  10,
+                                  8,
+                                  10,
+                                  0,
+                                ),
+                                child: MiniRecordBar(c: c),
+                              ),
+                            Expanded(child: _body()),
+                            _navBar(),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              Positioned(left: 0, right: 0, bottom: 0, child: _bottomBar()),
+            ),
+            // Black: 画面全体を覆う（ヘッダー/タブも隠す）
+            if (_black) Positioned.fill(child: BlackScreen(onExit: _exitBlack)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _exitBlack() => setState(() => _tab = _prevTab);
+
+  Widget _body() {
+    switch (_tab) {
+      case _Tab.top:
+      case _Tab.black:
+        return _topTab();
+      case _Tab.transcript:
+        return _fillTab(TranscriptSection(c: c, fill: true));
+      case _Tab.translation:
+        return _fillTab(TranslationSection(c: c, fill: true));
+      case _Tab.summary:
+        return _fillTab(SummarySection(c: c, fill: true));
+    }
+  }
+
+  Widget _fillTab(Widget child) =>
+      Padding(padding: const EdgeInsets.fromLTRB(14, 10, 14, 10), child: child);
+
+  Widget _topTab() {
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            key: const PageStorageKey('top'),
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+            children: [
+              _titleRow(),
+              const SizedBox(height: 10),
+              MeetingInfoCard(c: c),
+              const SizedBox(height: 14),
+              RecordPanel(c: c, onModeTap: _pickMode),
+              if (c.statusMessage != null && !c.isRecording) ...[
+                const SizedBox(height: 10),
+                _statusBar(c.statusMessage!),
+              ],
             ],
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+          child: _actionBar(),
+        ),
+      ],
+    );
+  }
+
+  Widget _navBar() {
+    const items = [
+      (_Tab.top, Icons.home_outlined, Icons.home_rounded, 'トップ'),
+      (_Tab.transcript, Icons.subject_rounded, Icons.subject_rounded, '文字起こし'),
+      (
+        _Tab.translation,
+        Icons.translate_rounded,
+        Icons.translate_rounded,
+        '翻訳',
       ),
+      (_Tab.summary, Icons.insights_outlined, Icons.insights_rounded, 'ライブ要約'),
+      (_Tab.black, Icons.dark_mode_outlined, Icons.dark_mode_rounded, 'Black'),
+    ];
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.94),
+        border: const Border(top: BorderSide(color: GColors.glassBorder)),
+      ),
+      child: NavigationBarTheme(
+        data: NavigationBarThemeData(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          height: 62,
+          indicatorColor: GColors.accent.withValues(alpha: 0.14),
+          labelTextStyle: WidgetStateProperty.resolveWith(
+            (s) => TextStyle(
+              fontSize: 10.5,
+              fontWeight: s.contains(WidgetState.selected)
+                  ? FontWeight.w700
+                  : FontWeight.w500,
+              color: s.contains(WidgetState.selected)
+                  ? GColors.accent
+                  : GColors.textSub,
+            ),
+          ),
+          iconTheme: WidgetStateProperty.resolveWith(
+            (s) => IconThemeData(
+              size: 22,
+              color: s.contains(WidgetState.selected)
+                  ? GColors.accent
+                  : GColors.textSub,
+            ),
+          ),
+        ),
+        child: NavigationBar(
+          selectedIndex: _tab.index,
+          onDestinationSelected: (i) => _go(_Tab.values[i]),
+          destinations: [
+            for (final it in items)
+              NavigationDestination(
+                icon: _navIcon(it.$1, it.$2),
+                selectedIcon: _navIcon(it.$1, it.$3),
+                label: it.$4,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 文字起こし/翻訳タブにはライブ件数のバッジを表示
+  Widget _navIcon(_Tab t, IconData icon) {
+    final n = switch (t) {
+      _Tab.transcript => c.segments.length,
+      _Tab.translation =>
+        c.segments.where((s) => (s.tr ?? '').isNotEmpty).length,
+      _ => 0,
+    };
+    final i = Icon(icon);
+    if (n == 0) return i;
+    return Badge(
+      label: Text('$n', style: const TextStyle(fontSize: 9)),
+      backgroundColor: GColors.accent,
+      child: i,
     );
   }
 
@@ -446,60 +588,35 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Widget _bottomBar() {
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        14,
-        12,
-        14,
-        12 + MediaQuery.of(context).padding.bottom,
-      ),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            GColors.bgBottom.withValues(alpha: 0),
-            GColors.bgBottom.withValues(alpha: 0.96),
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.center,
-        ),
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 732),
-          child: Row(
-            children: [
-              Expanded(
-                child: _barButton(
-                  icon: Icons.description_outlined,
-                  label: c.generatingMinutes ? '生成中…' : '議事録生成',
-                  gradient: GColors.accentGradient,
-                  onTap: c.isRecording || c.generatingMinutes
-                      ? null
-                      : () async {
-                          if (c.meeting.minutes.isEmpty) {
-                            unawaited(c.generateMinutes());
-                          }
-                          await showMinutesSheet(context, c);
-                        },
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _barButton(
-                  icon: c.settings.emailJsReady
-                      ? Icons.send_rounded
-                      : Icons.mail_outline_rounded,
-                  label: 'メール送付',
-                  onTap: c.isRecording
-                      ? null
-                      : () => showMinutesSheet(context, c),
-                ),
-              ),
-            ],
+  Widget _actionBar() {
+    return Row(
+      children: [
+        Expanded(
+          child: _barButton(
+            icon: Icons.description_outlined,
+            label: c.generatingMinutes ? '生成中…' : '議事録生成',
+            gradient: GColors.accentGradient,
+            onTap: c.isRecording || c.generatingMinutes
+                ? null
+                : () async {
+                    if (c.meeting.minutes.isEmpty) {
+                      unawaited(c.generateMinutes());
+                    }
+                    await showMinutesSheet(context, c);
+                  },
           ),
         ),
-      ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _barButton(
+            icon: c.settings.emailJsReady
+                ? Icons.send_rounded
+                : Icons.mail_outline_rounded,
+            label: 'メール送付',
+            onTap: c.isRecording ? null : () => showMinutesSheet(context, c),
+          ),
+        ),
+      ],
     );
   }
 

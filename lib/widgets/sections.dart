@@ -16,7 +16,11 @@ class _AutoScrollList extends StatefulWidget {
     required this.height,
     this.footer,
     required this.empty,
+    this.fill = false,
   });
+
+  /// true: 親の高さいっぱいに広がる（タブ画面用。Expanded内で使う）
+  final bool fill;
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
   final double height;
@@ -66,7 +70,22 @@ class _AutoScrollListState extends State<_AutoScrollList> {
   Widget build(BuildContext context) {
     final hasFooter = widget.footer != null;
     if (widget.itemCount == 0 && !hasFooter) {
-      return SizedBox(height: 120, child: Center(child: widget.empty));
+      return widget.fill
+          ? Center(child: widget.empty)
+          : SizedBox(height: 120, child: Center(child: widget.empty));
+    }
+    if (widget.fill) {
+      return Scrollbar(
+        controller: _sc,
+        child: ListView.builder(
+          controller: _sc,
+          padding: const EdgeInsets.only(right: 6),
+          itemCount: widget.itemCount + (hasFooter ? 1 : 0),
+          itemBuilder: (ctx, i) => i == widget.itemCount
+              ? widget.footer!
+              : widget.itemBuilder(ctx, i),
+        ),
+      );
     }
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: widget.height),
@@ -85,6 +104,10 @@ class _AutoScrollListState extends State<_AutoScrollList> {
     );
   }
 }
+
+/// タブ画面では残りの高さいっぱいに広げる
+Widget _fillWrap(bool fill, Widget child) =>
+    fill ? Expanded(child: child) : child;
 
 class _EmptyHint extends StatelessWidget {
   const _EmptyHint(this.icon, this.text);
@@ -112,17 +135,20 @@ class _EmptyHint extends StatelessWidget {
 // ───────────────────────── 文字起こし ─────────────────────────
 
 class TranscriptSection extends StatelessWidget {
-  const TranscriptSection({super.key, required this.c});
+  const TranscriptSection({super.key, required this.c, this.fill = false});
   final MeetingController c;
+  final bool fill;
 
   @override
   Widget build(BuildContext context) {
     final segs = c.segments;
     final pendingHq = segs.where((s) => s.pendingHq).length;
     return GlassCard(
+      expand: fill,
       accent: GColors.accent,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
         children: [
           SectionHeader(
             icon: Icons.subject_rounded,
@@ -167,27 +193,31 @@ class TranscriptSection extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          _AutoScrollList(
-            height: 300,
-            itemCount: segs.length,
-            empty: const _EmptyHint(
-              Icons.mic_none_rounded,
-              'マイクボタンで録音を開始すると\nここにリアルタイムで文字起こしが表示されます',
-            ),
-            footer: c.interim.isNotEmpty
-                ? Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Text(
-                      '${c.interim}…',
-                      style: const TextStyle(
-                        color: GColors.textDim,
-                        fontStyle: FontStyle.italic,
-                        fontSize: 14,
+          _fillWrap(
+            fill,
+            _AutoScrollList(
+              fill: fill,
+              height: 300,
+              itemCount: segs.length,
+              empty: const _EmptyHint(
+                Icons.mic_none_rounded,
+                'マイクボタンで録音を開始すると\nここにリアルタイムで文字起こしが表示されます',
+              ),
+              footer: c.interim.isNotEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text(
+                        '${c.interim}…',
+                        style: const TextStyle(
+                          color: GColors.textDim,
+                          fontStyle: FontStyle.italic,
+                          fontSize: 14,
+                        ),
                       ),
-                    ),
-                  )
-                : null,
-            itemBuilder: (ctx, i) => _SegmentTile(c: c, s: segs[i]),
+                    )
+                  : null,
+              itemBuilder: (ctx, i) => _SegmentTile(c: c, s: segs[i]),
+            ),
           ),
         ],
       ),
@@ -353,17 +383,20 @@ class _SegmentTile extends StatelessWidget {
 // ───────────────────────── 翻訳 ─────────────────────────
 
 class TranslationSection extends StatelessWidget {
-  const TranslationSection({super.key, required this.c});
+  const TranslationSection({super.key, required this.c, this.fill = false});
   final MeetingController c;
+  final bool fill;
 
   @override
   Widget build(BuildContext context) {
     final segs = c.segments.where((s) => (s.tr ?? '').isNotEmpty).toList();
     final mode = c.settings.translateMode;
     return GlassCard(
+      expand: fill,
       accent: GColors.accent2,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
         children: [
           SectionHeader(
             icon: Icons.translate_rounded,
@@ -394,73 +427,80 @@ class TranslationSection extends StatelessWidget {
                   ),
           ),
           const SizedBox(height: 10),
-          _AutoScrollList(
-            height: 260,
-            itemCount: segs.length,
-            empty: _EmptyHint(
-              Icons.translate_rounded,
-              !c.settings.hasApiKey
-                  ? '翻訳にはOpenAI APIキーが必要です（⚙設定）'
-                  : mode == TranslateMode.off
-                  ? '翻訳はオフになっています'
-                  : '日本語の発言は英語に、英語の発言は日本語に\n自動で翻訳されます',
-            ),
-            itemBuilder: (ctx, i) {
-              final s = segs[i];
-              final label = (s.trLang ?? 'en').toUpperCase();
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      margin: const EdgeInsets.only(top: 2, right: 10),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color:
-                            (label == 'EN' ? GColors.accent2 : GColors.accent)
-                                .withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          color: label == 'EN'
-                              ? GColors.accent2
-                              : GColors.accent,
+          _fillWrap(
+            fill,
+            _AutoScrollList(
+              fill: fill,
+              height: 260,
+              itemCount: segs.length,
+              empty: _EmptyHint(
+                Icons.translate_rounded,
+                !c.settings.hasApiKey
+                    ? '翻訳にはOpenAI APIキーが必要です（⚙設定）'
+                    : mode == TranslateMode.off
+                    ? '翻訳はオフになっています'
+                    : '日本語の発言は英語に、英語の発言は日本語に\n自動で翻訳されます',
+              ),
+              itemBuilder: (ctx, i) {
+                final s = segs[i];
+                final label = (s.trLang ?? 'en').toUpperCase();
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        margin: const EdgeInsets.only(top: 2, right: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color:
+                              (label == 'EN' ? GColors.accent2 : GColors.accent)
+                                  .withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: label == 'EN'
+                                ? GColors.accent2
+                                : GColors.accent,
+                          ),
                         ),
                       ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            s.tr!,
-                            style: const TextStyle(fontSize: 14.5, height: 1.5),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            s.text,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: GColors.textDim,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              s.tr!,
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                height: 1.5,
+                              ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            Text(
+                              s.text,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: GColors.textDim,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              );
-            },
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -471,16 +511,19 @@ class TranslationSection extends StatelessWidget {
 // ───────────────────────── ライブ要約 ─────────────────────────
 
 class SummarySection extends StatelessWidget {
-  const SummarySection({super.key, required this.c});
+  const SummarySection({super.key, required this.c, this.fill = false});
   final MeetingController c;
+  final bool fill;
 
   @override
   Widget build(BuildContext context) {
     final every = c.settings.summaryEvery;
     return GlassCard(
+      expand: fill,
       accent: GColors.ok,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
         children: [
           SectionHeader(
             icon: Icons.insights_rounded,
@@ -540,7 +583,14 @@ class SummarySection extends StatelessWidget {
               ),
             )
           else
-            MdView(c.meeting.summary, compact: true),
+            _fillWrap(
+              fill,
+              fill
+                  ? SingleChildScrollView(
+                      child: MdView(c.meeting.summary, compact: true),
+                    )
+                  : MdView(c.meeting.summary, compact: true),
+            ),
         ],
       ),
     );
