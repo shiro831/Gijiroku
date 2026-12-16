@@ -309,29 +309,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
       child: Row(
         children: [
-          const Text(
-            '議ログ',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 3,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(width: 10),
-          const Flexible(
-            child: Text(
-              'MEETING SCRIBE',
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: kLatinFont,
-                fontSize: 9.5,
-                letterSpacing: 1.6,
-                color: Color(0xDDFFFFFF),
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
+          const _GilogMark(),
+          const SizedBox(width: 12),
+          _HeaderWave(levels: c.levelHistory, active: c.isRecording),
           const Spacer(),
           IconButton(
             tooltip: '会議履歴',
@@ -675,6 +655,83 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// ロゴ「GILOG」（太字ワードマーク。LOG をアクセント色に）
+class _GilogMark extends StatelessWidget {
+  const _GilogMark();
+
+  @override
+  Widget build(BuildContext context) {
+    const base = TextStyle(
+      fontFamily: kLatinFont,
+      fontSize: 25,
+      height: 1.0,
+      letterSpacing: 4.5,
+      fontWeight: FontWeight.w800,
+      fontVariations: [FontVariation('wght', 800)],
+      color: Colors.white,
+    );
+    return Semantics(
+      label: 'GILOG',
+      child: ExcludeSemantics(
+        child: Text.rich(
+          TextSpan(
+            style: base,
+            children: [
+              const TextSpan(text: 'GI'),
+              TextSpan(
+                text: 'LOG',
+                style: base.copyWith(color: const Color(0xFFBFF3FF)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// ヘッダーの音声波形。録音中は音量に合わせて動き、停止中は静止パターン。
+class _HeaderWave extends StatelessWidget {
+  const _HeaderWave({required this.levels, required this.active});
+  final List<double> levels;
+  final bool active;
+
+  static const _idle = [0.30, 0.62, 0.95, 0.52, 0.78, 0.28];
+
+  @override
+  Widget build(BuildContext context) {
+    const n = 6;
+    return SizedBox(
+      height: 24,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          for (var i = 0; i < n; i++) ...[
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 110),
+              width: 3,
+              height:
+                  5 +
+                  17 *
+                      (active
+                          ? levels[levels.length - 1 - (n - 1 - i) * 2].clamp(
+                              _idle[i] * 0.45,
+                              1.0,
+                            )
+                          : _idle[i]),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: active ? 1 : 0.9),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            if (i < n - 1) const SizedBox(width: 2.5),
+          ],
+        ],
       ),
     );
   }
