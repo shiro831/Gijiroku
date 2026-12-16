@@ -1,5 +1,5 @@
 name: gisoku_meeting_scribe
-description: "議速 Gisoku — 会議の文字起こし・和英翻訳・要約・議事録"
+description: "議ログ Gilog — 会議の文字起こし・和英翻訳・要約・議事録"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev

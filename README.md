@@ -1,4 +1,4 @@
-# gisoku_meeting_scribe
+# 議ログ Gilog
 
 A new Flutter project.
 

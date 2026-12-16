@@ -1,6 +1,6 @@
 {
-  "name": "議速 Gisoku · Meeting Scribe",
-  "short_name": "議速",
+  "name": "議ログ Gilog · Meeting Scribe",
+  "short_name": "議ログ",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#F3F7FB",

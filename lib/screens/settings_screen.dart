@@ -371,7 +371,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const SizedBox(height: 8),
                     const Center(
                       child: Text(
-                        '議速 Gisoku · Meeting Scribe  v2.0',
+                        '議ログ Gilog · Meeting Scribe  v2.0',
                         style: TextStyle(
                           fontSize: 11,
                           color: GColors.textDim,

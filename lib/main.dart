@@ -21,17 +21,17 @@ Future<void> main() async {
   try {
     await history.init();
   } catch (_) {}
-  runApp(GisokuApp(controller: MeetingController(settings, history)));
+  runApp(GilogApp(controller: MeetingController(settings, history)));
 }
 
-class GisokuApp extends StatelessWidget {
-  const GisokuApp({super.key, required this.controller});
+class GilogApp extends StatelessWidget {
+  const GilogApp({super.key, required this.controller});
   final MeetingController controller;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '議速 Gisoku',
+      title: '議ログ Gilog',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       locale: const Locale('ja', 'JP'),

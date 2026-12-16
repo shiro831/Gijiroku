@@ -125,9 +125,9 @@ class ChunkRecorder {
 
   Future<String> _newPath() async {
     _seq++;
-    if (kIsWeb) return 'gisoku_chunk_$_seq.$_ext';
+    if (kIsWeb) return 'gilog_chunk_$_seq.$_ext';
     final dir = await getTemporaryDirectory();
-    return '${dir.path}/gisoku_chunk_${DateTime.now().millisecondsSinceEpoch}_$_seq.$_ext';
+    return '${dir.path}/gilog_chunk_${DateTime.now().millisecondsSinceEpoch}_$_seq.$_ext';
   }
 
   Future<AudioRecorder> _startNew() async {

@@ -168,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Row(
         children: [
           const Text(
-            '議速',
+            '議ログ',
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w700,

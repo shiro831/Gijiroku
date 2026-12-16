@@ -717,7 +717,7 @@ class MeetingController extends ChangeNotifier {
     b.writeln('\n---\n\n## 文字起こし（対訳付き）\n');
     final t = transcriptWithTranslation();
     b.writeln(t.isEmpty ? '（なし）' : t);
-    b.writeln('\n— 議速 Gisoku · Meeting Scribe');
+    b.writeln('\n— 議ログ Gilog · Meeting Scribe');
     return b.toString();
   }
 

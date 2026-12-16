@@ -10,7 +10,7 @@
     </queries>
 
     <application
-        android:label="議速 Gisoku"
+        android:label="議ログ Gilog"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
